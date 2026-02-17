@@ -4,7 +4,7 @@ generator client {
 
 datasource db {
   provider = "postgresql" // env("DATABASE_PROVIDER") //  or "mysql"
-  url = "postgresql://neondb_owner:npg_4uCHoKEq2PZe@ep-odd-cake-aikn8e7l-pooler.c-4.us-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require" //env("DATABASE_URL")
+  url = ""
 }
 
 enum Role {
