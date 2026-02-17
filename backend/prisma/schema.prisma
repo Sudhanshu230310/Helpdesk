@@ -1,0 +1,139 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql" // env("DATABASE_PROVIDER") //  or "mysql"
+  url = "postgresql://neondb_owner:npg_4uCHoKEq2PZe@ep-odd-cake-aikn8e7l-pooler.c-4.us-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require" //env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  ADMIN
+  WORKER
+}
+
+enum Priority {
+  LOW
+  MODERATE
+  HIGH
+}
+
+enum TicketStatus {
+  PENDING              // created by student, visible to admin
+  ASSIGNED             // admin assigned to worker
+  WORK_DONE            // worker marked as done, awaiting admin review
+  AWAITING_STUDENT_OTP // admin approved work, OTP sent to student
+  DONE                 // student verified via OTP
+}
+
+enum Department {
+  WORKS_ESTATE
+  IT
+}
+
+enum WorksCategory {
+  ELECTRICAL
+  CIVIL
+  DRINKING_WATER
+  PLUMBING_SEWERAGE
+  HVAC
+  PEST_CONTROL
+  LIFT
+}
+
+enum ITCategory {
+  COMPUTER_SYSTEMS
+  PRINTERS_SCANNERS
+  WEBSITE
+  AIMS
+  NETWORK
+  LDAP
+  VPN
+  NVIDIA_GPU_SERVERS
+  IP_TELEPHONE
+  WORKSTATION
+  OTHER_IT
+  SERVERS_RACK
+  AV_SUPPORT
+}
+
+enum WorkerField {
+  ELECTRICAL
+  CIVIL
+  IT
+  PLUMBING
+  HVAC
+  PEST_CONTROL
+  LIFT
+  NETWORK
+  GENERAL
+}
+
+model User {
+  id           Int          @id @default(autoincrement())
+  name         String
+  email        String       @unique
+  passwordHash String
+  role         Role
+  contactNo    String?
+  fieldOfWork  WorkerField?
+
+  tickets      Ticket[]     @relation("StudentTickets")
+  assignments  Assignment[] @relation("WorkerAssignments")
+  otps         OTP[]
+
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+}
+
+model Ticket {
+  id             Int           @id @default(autoincrement())
+  subject        String
+  message        String
+  location       String        // room number / location
+  contactNo      String
+  priority       Priority
+  status         TicketStatus  @default(PENDING)
+  department     Department
+  worksCategory  WorksCategory?
+  itCategory     ITCategory?
+
+  studentId      Int
+  student        User          @relation("StudentTickets", fields: [studentId], references: [id])
+
+  assignments    Assignment[]
+  otps           OTP[]
+
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+}
+
+model Assignment {
+  id          Int       @id @default(autoincrement())
+  ticketId    Int
+  workerId    Int
+  status      TicketStatus @default(ASSIGNED)
+
+  ticket      Ticket    @relation(fields: [ticketId], references: [id])
+  worker      User      @relation("WorkerAssignments", fields: [workerId], references: [id])
+
+  assignedAt  DateTime  @default(now())
+  completedAt DateTime?
+  approvedAt  DateTime?
+}
+
+model OTP {
+  id        Int      @id @default(autoincrement())
+  code      String
+  ticketId  Int
+  userId    Int
+  expiresAt DateTime
+  verified  Boolean  @default(false)
+
+  ticket    Ticket   @relation(fields: [ticketId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
+
+  createdAt DateTime @default(now())
+}
+
